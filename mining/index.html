@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>显卡挖矿新币 · 8988</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f6f6;color:#222}
+.wrap{max-width:720px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:#666;font-size:13px;line-height:1.6}
+.conclusion{background:#fff8e6;border:1px solid #f0d48a;border-radius:10px;padding:12px;margin:12px 0;font-size:14px;line-height:1.7}
+.params{background:#fff;border-radius:10px;padding:12px;margin:12px 0;font-size:14px;display:flex;gap:12px;flex-wrap:wrap}
+.params label{display:flex;align-items:center;gap:6px}
+.params input{width:70px;padding:6px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+.card{background:#fff;border-radius:10px;padding:12px;margin:10px 0}
+.card.loss{opacity:.85}
+.rank{font-weight:700;font-size:16px}
+.net{float:right;font-weight:700;font-size:16px;color:#0a7d2c}
+.net.loss{color:#c0392b}
+.meta{font-size:13px;color:#444;line-height:1.7;margin-top:6px;clear:both}
+.meta b{color:#222}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:8px;background:#e6f4ea;color:#0a7d2c;margin-left:6px}
+.tag.loss{background:#fdecea;color:#c0392b}
+.footer{font-size:12px;color:#888;line-height:1.8;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>显卡挖矿新币</h1>
+<div class="sub" id="sub">加载中…</div>
+<div class="conclusion" id="conclusion"></div>
+<div class="params">
+<label>卡数 <input id="cards" type="number" value="32"></label>
+<label>电费(元/度) <input id="elec" type="number" step="0.01" value="0.5"></label>
+<label>汇率 <input id="fx" type="number" step="0.01" value="6.69"></label>
+</div>
+<div id="list"></div>
+<div class="footer" id="footer"></div>
+</div>
+<script>
+let DATA=null;
+function net(c,cards,elec,fx,gross){return (gross*fx - c.powerW*24/1000*elec)*cards;}
+function render(){
+  const cards=parseFloat(document.getElementById('cards').value)||32;
+  const elec=parseFloat(document.getElementById('elec').value)||0.5;
+  const fx=parseFloat(document.getElementById('fx').value)||DATA.fxRate;
+  const coins=[...DATA.coins].sort((a,b)=>net(b,cards,elec,fx,b.grossHigh)-net(a,cards,elec,fx,a.grossHigh));
+  document.getElementById('list').innerHTML=coins.map((c,i)=>{
+    const hi=net(c,cards,elec,fx,c.grossHigh), lo=net(c,cards,elec,fx,c.grossLow);
+    const loss=hi<0;
+    const netTxt=(Math.abs(hi-lo)>0.5? lo.toFixed(1)+' ~ '+hi.toFixed(1) : hi.toFixed(1))+' 元/天';
+    return `<div class="card${loss?' loss':''}"><span class="rank">${i+1}. ${c.name} (${c.ticker})</span><span class="tag${loss?' loss':''}">${loss?'亏损':'盈利'}</span><span class="net${loss?' loss':''}">${netTxt}</span>
+    <div class="meta"><b>上线：</b>${c.launch}<br><b>50HX算力：</b>${c.hashrate}，功耗 ${c.powerW}W<br><b>单卡日毛：</b>$${c.grossLow}${c.grossHigh!==c.grossLow?' ~ $'+c.grossHigh:''}<br><b>在哪卖：</b>${c.sell}<br><b>风险：</b>${c.risk}<br><b>来源：</b>${c.source}</div></div>`;
+  }).join('');
+}
+fetch('data.json?t='+Date.now()).then(r=>r.json()).then(d=>{
+  DATA=d;
+  document.getElementById('sub').textContent='8988 · 辽源人 · 按 CMP 50HX 测算 · 更新时间 '+d.asOf+' · 每天自动更新';
+  document.getElementById('conclusion').textContent=d.conclusion;
+  document.getElementById('fx').value=d.fxRate;
+  document.getElementById('cards').value=d.cardCount;
+  document.getElementById('elec').value=d.electricityPrice;
+  document.getElementById('footer').innerHTML=d.sourceNote+'<br>测算口径：日净=(单卡日毛×汇率−功耗W×24÷1000×电价)×卡数，未扣矿池费/平台功耗/散热/停机。空气币（无主网/无矿池/无处卖/未核实）不进排名。只给信息测算，不构成投资建议；国内挖矿有政策与用电合规风险。';
+  render();
+  ['cards','elec','fx'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+}).catch(e=>{document.getElementById('sub').textContent='数据加载失败，请稍后刷新';});
+</script>
+</body>
+</html>
